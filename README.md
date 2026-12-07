@@ -12,7 +12,7 @@ An agent-native skill suite that turns a course outline (with optional uploaded 
 | **Works without uploads** | Needs source documents uploaded first | Works from a **bare syllabus or outline** alone, or fuses uploaded PDF/DOCX/PPTX/Markdown notes |
 | **Instructor notation & exam fidelity** | Paraphrases or swaps symbols freely | **Source Priority + First-Definition Lock + `avoid_aliases`** enforces your lecturer's exact formulas, constants, and terms across every chapter, slide, and flashcard |
 | **Numerical accuracy** | Unchecked LLM arithmetic | **Python-verified worked examples** execute calculations and traces before authoring prose |
-| **Workspace hygiene & token cost** | Web-only | Builds in OS temp and **auto-deletes temp files on success**; fresh per-chapter subagents + targeted `--search` retrieval avoid context bloat |
+| **Workspace hygiene & token cost** | Web-only | Builds in OS temp and **auto-deletes temp files on success**; single-agent batched authoring preserves prompt caching and targeted `--search` retrieval avoids context bloat |
 
 ---
 
@@ -23,7 +23,7 @@ An agent-native skill suite that turns a course outline (with optional uploaded 
 | `pseudo-scribe` | Full lecture notes or multi-format course bundles | `<Slug>.pdf` (original Pseudo-Scribe LaTeX book by default), `<Slug>.docx`, `<Slug>.html`, `<Slug>.md`, plus optional `_Slides.pptx` & `_Anki.tsv` |
 | `lecture-slides` | User wants **only** a presentation deck | `<Slug>_Slides.pptx` (16:9 widescreen with speaker notes) |
 | `study-pack` | User wants **only** Anki cards & exam revision | `<Slug>_Anki.tsv` + `<Slug>_Study_Guide.md` |
-| `academic-prose` | Grounded academic writing & math verification craft | Used by `pseudo-scribe` subagents or standalone academic drafting |
+| `academic-prose` | Grounded academic writing & math verification craft | Used by `pseudo-scribe` batched authoring or standalone academic drafting |
 
 ---
 
