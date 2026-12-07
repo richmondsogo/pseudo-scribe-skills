@@ -1,6 +1,8 @@
 ---
 name: academic-prose
-description: Use when drafting university lecture chapters, worked examples, ASCII diagrams, or tutorial questions requiring grounded terminology, verified math, and Canonical Markdown IR
+description: Use when drafting or revising university lecture chapters, technical handouts, worked examples, ASCII diagrams, or tutorial questions that require plain everyday English, locked course terminology, Python-verified math, and Canonical Markdown IR. Not for marketing copy or casual blog posts.
+metadata:
+  version: 1.0.0
 ---
 
 # Grounded Academic Prose

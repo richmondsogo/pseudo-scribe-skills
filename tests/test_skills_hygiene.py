@@ -32,11 +32,21 @@ def test_all_skills_conform_to_agent_skills_spec_and_word_budget() -> None:
         assert skill_md.exists(), f"Missing SKILL.md in {skill_dir}"
 
         content = skill_md.read_text(encoding="utf-8")
+        fm_match = re.match(r"^---\r?\n(.*?)\r?\n---", content, flags=re.DOTALL)
+        assert fm_match is not None, f"{skill_name}: missing YAML frontmatter"
+        assert not re.search(r"<[^>]+>", fm_match.group(1)), f"{skill_name}: XML tags forbidden in frontmatter"
+
         fm = _parse_skill_frontmatter(content)
         assert fm.get("name") == skill_name
+        assert fm.get("version"), f"{skill_name}: missing metadata.version in frontmatter"
         desc = fm.get("description", "")
         assert desc.startswith("Use when "), f"{skill_name}: description must start with 'Use when '"
         assert len(desc) <= 450, f"{skill_name}: description exceeds 450 chars"
+
+        assert not (skill_dir / "README.md").exists(), f"{skill_name}: README.md inside skill folder is forbidden"
+
+        if (skill_dir / "scripts").exists():
+            assert "<skill-dir>/scripts/" in content, f"{skill_name}: must resolve scripts via <skill-dir>/scripts/"
 
         words = len(re.findall(r"\S+", content))
         assert words <= 350, f"{skill_name}/SKILL.md has {words} words (max 350 for token efficiency)"
