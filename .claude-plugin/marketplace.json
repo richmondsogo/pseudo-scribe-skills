@@ -1,0 +1,18 @@
+{
+  "name": "pseudo-scribe-skills",
+  "description": "Official skill suite for generating source-grounded university lecture notes, slide decks, and study guides",
+  "owner": {
+    "name": "Richmond Sogo"
+  },
+  "plugins": [
+    {
+      "name": "pseudo-scribe",
+      "description": "AI agent skill suite for generating accurate, source-grounded university lecture notes, slide decks, and study guides in 6 formats",
+      "version": "1.0.0",
+      "source": "./",
+      "author": {
+        "name": "Richmond Sogo"
+      }
+    }
+  ]
+}

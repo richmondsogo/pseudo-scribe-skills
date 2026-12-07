@@ -1,0 +1,23 @@
+{
+  "name": "pseudo-scribe",
+  "description": "AI agent skill suite for generating accurate, source-grounded university lecture notes, slide decks, and study guides in 6 formats",
+  "version": "1.0.0",
+  "author": {
+    "name": "Richmond Sogo"
+  },
+  "homepage": "https://github.com/richmondsogo/pseudo-scribe-skills",
+  "repository": "https://github.com/richmondsogo/pseudo-scribe-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "skills",
+    "education",
+    "lecture-notes",
+    "latex",
+    "pdf",
+    "docx",
+    "pptx",
+    "anki",
+    "study-guide",
+    "academic-writing"
+  ]
+}
