@@ -139,3 +139,84 @@ def test_merge_terminology_preserves_first_definition_and_logs_conflict(tmp_path
     assert saved["terms"]["Goodput"]["definition"] == "Application-layer useful bits per second delivered."
     assert saved["terms"]["Congestion Window"]["definition_status"] == "defined"
     assert len(saved["conflicts"]) == 1
+
+
+def test_user_profile_persistence_and_clear(tmp_path: Path) -> None:
+    mod = _load_module()
+    prof_path = tmp_path / "profile.json"
+    assert mod.load_user_profile(prof_path) == {}
+
+    mod.save_user_profile(
+        {
+            "prepared_by": "Dr. Ada Lovelace",
+            "university": "University of Lagos",
+            "department": "Computer Science",
+            "level": "300 Level",
+        },
+        prof_path,
+    )
+    loaded = mod.load_user_profile(prof_path)
+    assert loaded["prepared_by"] == "Dr. Ada Lovelace"
+    assert loaded["university"] == "University of Lagos"
+
+    # Incremental update preserves untouched keys and empty string clears field
+    mod.save_user_profile({"academic_session": "2025/2026", "university": ""}, prof_path)
+    loaded2 = mod.load_user_profile(prof_path)
+    assert loaded2["prepared_by"] == "Dr. Ada Lovelace"
+    assert loaded2["academic_session"] == "2025/2026"
+    assert loaded2["university"] == ""
+
+
+def test_search_extracted_sources_priority_and_aliases(tmp_path: Path) -> None:
+    mod = _load_module()
+    course_dir = tmp_path / "course"
+
+    textbook = tmp_path / "textbook.md"
+    textbook.write_text(
+        "Chapter 1 discusses RTT smoothing in general networks.\n" + ("Filler. " * 200), encoding="utf-8"
+    )
+    handout = tmp_path / "handout.md"
+    handout.write_text("Instructor rule: RTT_est = (1 - a)*RTT_est + a*RTT_sample with a = 0.125.\n", encoding="utf-8")
+
+    mod.ingest_sources(course_dir, [str(textbook)], priority="textbook")
+    mod.ingest_sources(course_dir, [str(handout)], priority="instructor_notes")
+
+    excerpt = mod.search_extracted_sources(course_dir, "RTT_est smoothed RTT", max_chars=500)
+    assert len(excerpt) <= 500
+    assert "[handout.md | instructor_notes]" in excerpt
+    assert "a = 0.125" in excerpt
+
+    # Test avoid_aliases union during merge_terminology
+    seed = tmp_path / "seed_aliases.json"
+    seed.write_text(
+        json.dumps(
+            {
+                "terms": {
+                    "Goodput": {
+                        "preferred_term": "Goodput",
+                        "definition": "Useful application bits/s.",
+                        "avoid_aliases": ["net throughput"],
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    mod.merge_terminology(course_dir, seed)
+    more = tmp_path / "more_aliases.json"
+    more.write_text(
+        json.dumps(
+            {
+                "terms": {
+                    "Goodput": {
+                        "preferred_term": "Goodput",
+                        "avoid_aliases": ["effective bandwidth", "NET THROUGHPUT"],
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    mod.merge_terminology(course_dir, more)
+    saved = json.loads((course_dir / "terminology.json").read_text(encoding="utf-8"))
+    assert saved["terms"]["Goodput"]["avoid_aliases"] == ["net throughput", "effective bandwidth"]

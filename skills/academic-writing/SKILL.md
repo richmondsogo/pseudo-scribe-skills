@@ -32,4 +32,5 @@ Follow [references/style-rubric.md](./references/style-rubric.md) strictly:
 - **Zero em dashes:** Never write an em dash character. Use commas, colons, parentheses, or split into two sentences.
 - **Zero conversational filler:** Never write `"In this section..."`, `"We shall now..."`, `"Let's dive into..."`, or `"It is worth noting..."`.
 - **No raw LaTeX scaffolding:** Never write `\documentclass`, `\begin{document}`, `\section{...}`, or `[CHAPTER]` tags in `drafts/chNN.md`. Use `$...$` / `$$...$$` for math and Markdown syntax for everything else.
-- **Terminology lock:** Reuse `preferred_term` and instructor notation verbatim from `terminology.json`. Record any newly introduced technical terms separately for merging via `source-grounding`.
+- **Terminology lock:** Reuse `preferred_term` and instructor notation verbatim from `terminology.json`, and never use any listed `avoid_aliases`. Record any newly introduced technical terms separately for merging via `source-grounding`.
+- **Context efficiency:** When drafting a chapter, load only `outline.json`, locked `terminology.json`, and targeted excerpts from `ingest_sources.py --search "<chapter topics>" --max-chars 6000` (never paste unrelated chapters or full raw documents into prompt context).

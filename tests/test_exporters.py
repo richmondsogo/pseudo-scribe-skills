@@ -250,10 +250,12 @@ def test_export_all_six_formats(tmp_path: Path) -> None:
     # 2. Markdown
     md_dir = course_dir / "exports" / "markdown"
     assert (md_dir / "book.md").exists()
+    book_md_text = (md_dir / "book.md").read_text(encoding="utf-8")
+    assert "Prepared by: Dr. Ada Lovelace" in book_md_text
     assert (md_dir / "INDEX.md").exists()
     assert (md_dir / "GLOSSARY.md").exists()
     assert (md_dir / "chapters" / "ch01_tcp_flow_and_congestion_control.md").exists()
-    assert "\u2014" not in (md_dir / "book.md").read_text(encoding="utf-8")
+    assert "\u2014" not in book_md_text
 
     # 3. DOCX
     docx_file = course_dir / "exports" / "output.docx"

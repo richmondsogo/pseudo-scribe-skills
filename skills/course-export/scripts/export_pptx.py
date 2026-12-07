@@ -31,8 +31,9 @@ def _synthesize_slides_from_chapters(course_dir: Path) -> dict[str, Any]:
 
     course_code = ctx.profile.get("course code", ctx.outline.get("course_code", ""))
     course_title = ctx.profile.get("course title", ctx.outline.get("course_title", "Course Lecture Notes"))
-    department = ctx.profile.get("department", "")
-    university = ctx.profile.get("university", "")
+    department = ctx.profile.get("department", ctx.outline.get("department", ""))
+    university = ctx.profile.get("university", ctx.outline.get("university", ""))
+    prepared_by = ctx.profile.get("prepared by", ctx.outline.get("prepared_by", ""))
 
     slides: list[dict[str, Any]] = []
     for ch in ctx.chapters:
@@ -99,7 +100,7 @@ def _synthesize_slides_from_chapters(course_dir: Path) -> dict[str, Any]:
     return {
         "title": course_title,
         "subtitle": f"{course_code} Lecture Deck".strip(),
-        "metadata": " | ".join(p for p in (department, university) if p),
+        "metadata": " | ".join(p for p in (department, university, prepared_by) if p),
         "slides": slides,
     }
 

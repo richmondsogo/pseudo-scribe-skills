@@ -17,15 +17,17 @@ When multiple information sources exist, resolve every definition, formula, symb
       "preferred_term": "Goodput",
       "definition": "Application-layer useful bits per second delivered, excluding protocol headers and retransmissions.",
       "definition_status": "defined",
-      "introduced_in": 1
+      "introduced_in": 1,
+      "avoid_aliases": ["effective throughput", "net bit rate"]
     }
   },
   "conflicts": []
 }
 ```
 
-### First-Definition Lock Rule
+### First-Definition Lock and Alias Rule
 
-- Once a term has `"definition_status": "defined"`, subsequent chapters MUST reuse that exact `preferred_term` and meaning.
-- Running `python scripts/ingest_sources.py --course <dir> --merge-terminology <proposed.json>` never overwrites an existing defined term; any differing proposal is appended to `conflicts` for `course-qa` review.
+- Once a term has `"definition_status": "defined"`, subsequent chapters, slides, and flashcards MUST reuse that exact `preferred_term` and meaning.
+- Any `avoid_aliases` listed on a term are strictly forbidden in prose, slides, and flashcards (`validate_course.py` hard-fails on any match).
+- Running `python scripts/ingest_sources.py --course <dir> --merge-terminology <proposed.json>` never overwrites an existing defined term; any differing proposal is appended to `conflicts`, which blocks export until resolved.
 - If an uploaded source introduces a different value or contradiction against general knowledge, follow the uploaded source and add a brief factual note rather than silently changing the instructor's convention.

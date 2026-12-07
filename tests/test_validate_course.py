@@ -160,3 +160,67 @@ def test_validate_slides_and_study_guide(tmp_path: Path) -> None:
     )
     report = mod.validate_course(course_dir, mode="all", min_words=150)
     assert report["status"] == "PASS"
+
+
+def test_validate_course_hard_fails_on_conflicts_aliases_and_placeholders(tmp_path: Path) -> None:
+    mod = _load_module()
+    course_dir = tmp_path / "strict_consistency"
+    _write_valid_course(course_dir, extra_body="We measure net bit rate across the socket.")
+
+    # Inject unresolved conflict + avoid_aliases into terminology.json
+    (course_dir / "terminology.json").write_text(
+        json.dumps(
+            {
+                "terms": {
+                    "Goodput": {
+                        "preferred_term": "Goodput",
+                        "definition": "Application-layer useful bits per second delivered.",
+                        "definition_status": "defined",
+                        "introduced_in": 1,
+                        "avoid_aliases": ["net bit rate"],
+                    }
+                },
+                "conflicts": [{"term": "Goodput", "kept_definition": "A", "rejected_definition": "B"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    # Inject fabricated placeholder in course_profile.md
+    (course_dir / "course_profile.md").write_text(
+        "# Course Profile\n\nPrepared by: Course Instructor\nUniversity: University\n",
+        encoding="utf-8",
+    )
+
+    report = mod.validate_course(course_dir, mode="book", min_words=150, strict=False)
+    assert report["status"] == "FAIL"
+    crit = "\n".join(report["critical_issues"])
+    assert "unresolved terminology conflict" in crit
+    assert "Forbidden alias 'net bit rate'" in crit
+    assert "Fabricated placeholder 'Course Instructor'" in crit
+    assert "Fabricated placeholder 'University'" in crit
+
+    # Blank cover metadata is valid once conflicts and aliases are fixed
+    (course_dir / "course_profile.md").write_text(
+        "# Course Profile\n\nPrepared by: \nUniversity: \n",
+        encoding="utf-8",
+    )
+    _write_valid_course(course_dir)
+    (course_dir / "terminology.json").write_text(
+        json.dumps(
+            {
+                "terms": {
+                    "Goodput": {
+                        "preferred_term": "Goodput",
+                        "definition": "Application-layer useful bits per second delivered.",
+                        "definition_status": "defined",
+                        "introduced_in": 1,
+                        "avoid_aliases": ["net bit rate"],
+                    }
+                },
+                "conflicts": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    clean_report = mod.validate_course(course_dir, mode="book", min_words=150)
+    assert clean_report["status"] == "PASS"

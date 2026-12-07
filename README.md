@@ -62,10 +62,11 @@ Core validation, Markdown export, HTML export, and Study Guide / Anki TSV export
 
 ## Efficiency and Accuracy Architecture
 
-* **Zero Redundant Authoring**: When you ask only for `pptx` or `study-guide`, `pseudo-scribe` routes straight from `source-grounding` to compact JSON distillation without wasting tokens writing full prose chapters.
-* **Source Priority Hierarchy**: Uploaded instructor notes override uploaded textbooks, and both override general knowledge. Formulas, symbols, and constants are preserved verbatim.
-* **First-Definition Lock**: Canonical terms in `terminology.json` cannot be silently redefined by later chapters; conflicting proposals are logged for QA review.
-* **Deterministic Quality Gate**: `validate_course.py` checks em dashes, outline noun-phrase titles, balanced math delimiters, ASCII diagram line widths (<= 78 chars), tutorial question counts, and slide conciseness before any export runs.
+* **Remembered User Defaults**: Optional persistent defaults (`~/.pseudo-scribe/profile.json`) store your cover name (`Prepared by`), university, department, session, and preferred formats so you never retype them across courses. Missing fields are asked once and never fabricated.
+* **Zero Redundant Authoring**: When you ask only for `pptx` or `study-guide`, `pseudo-scribe` routes straight from `source-grounding` to compact JSON distillation without wasting tokens writing full prose chapters. Adding new export formats to a validated course runs `export_course.py` directly without re-authoring.
+* **Targeted Source Retrieval**: Large uploaded PDFs, DOCX, and PPTX files are indexed once and queried per chapter (`ingest_sources.py --search`), keeping prompt context lean while preserving Tier 1 instructor notation verbatim.
+* **Strict Terminology Lock**: Canonical terms in `terminology.json` cannot be silently redefined by later chapters. Unresolved conflicts and forbidden `avoid_aliases` drift fail `validate_course.py` automatically.
+* **Deterministic Quality Gate**: `validate_course.py` checks em dashes, placeholder cover metadata, outline noun-phrase titles, balanced math delimiters, ASCII diagram line widths (<= 78 chars), tutorial question counts, and slide conciseness before any export runs.
 
 ---
 

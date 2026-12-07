@@ -54,6 +54,7 @@ def export_markdown(course_dir: Path) -> dict[str, str]:
     department = ctx.profile.get("department", ctx.outline.get("department", ""))
     university = ctx.profile.get("university", ctx.outline.get("university", ""))
     session = ctx.profile.get("academic session", ctx.outline.get("academic_session", ""))
+    prepared_by = ctx.profile.get("prepared by", ctx.outline.get("prepared_by", ""))
 
     header_title = f"{course_code}: {course_title}".strip(": ")
     book_lines = [
@@ -63,14 +64,23 @@ def export_markdown(course_dir: Path) -> dict[str, str]:
         f'university: "{university}"',
         f'department: "{department}"',
         f'academic_session: "{session}"',
-        "---",
-        "",
-        f"# {header_title}",
-        "",
     ]
+    if prepared_by:
+        book_lines.append(f'prepared_by: "{prepared_by}"')
+    book_lines.extend(
+        [
+            "---",
+            "",
+            f"# {header_title}",
+            "",
+        ]
+    )
     meta_bits = [bit for bit in (department, university, session) if bit]
     if meta_bits:
         book_lines.append(" | ".join(meta_bits))
+        book_lines.append("")
+    if prepared_by:
+        book_lines.append(f"Prepared by: {prepared_by}")
         book_lines.append("")
 
     book_lines.append("## Table of Contents")

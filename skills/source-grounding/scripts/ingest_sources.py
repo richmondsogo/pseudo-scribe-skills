@@ -18,6 +18,9 @@ from typing import Any
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".md", ".txt", ".json", ".csv"}
 VALID_PRIORITIES = ("instructor_notes", "textbook", "reference")
+DEFAULT_PROFILE_PATH = Path.home() / ".pseudo-scribe" / "profile.json"
+PROFILE_FIELDS = ("prepared_by", "university", "department", "academic_session", "level", "default_formats")
+_STOPWORDS = {"the", "and", "for", "with", "from", "into", "that", "this", "are", "was", "were", "have", "has"}
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
@@ -293,6 +296,23 @@ def _normalize_term_key(key: str) -> str:
     return re.sub(r"\s+", " ", key.strip().lower())
 
 
+def _normalize_aliases(raw_aliases: Any) -> list[str]:
+    """Normalize avoid_aliases into deduplicated non-empty strings."""
+    if not isinstance(raw_aliases, list):
+        return []
+    seen: set[str] = set()
+    cleaned: list[str] = []
+    for item in raw_aliases:
+        alias = str(item or "").strip()
+        if not alias:
+            continue
+        low = alias.lower()
+        if low not in seen:
+            seen.add(low)
+            cleaned.append(alias)
+    return cleaned
+
+
 def _normalize_term_entry(key: str, raw: Any) -> dict[str, Any]:
     """Normalize a term entry dict into the canonical terminology schema."""
     if isinstance(raw, str):
@@ -313,12 +333,131 @@ def _normalize_term_entry(key: str, raw: Any) -> dict[str, Any]:
     definition = raw.get("definition")
     definition_clean = str(definition).strip() if definition is not None and str(definition).strip() else None
     status = "defined" if definition_clean else "undefined"
-    return {
+    entry: dict[str, Any] = {
         "preferred_term": preferred,
         "definition": definition_clean,
         "definition_status": status,
         "introduced_in": raw.get("introduced_in"),
     }
+    aliases = _normalize_aliases(raw.get("avoid_aliases"))
+    if aliases:
+        entry["avoid_aliases"] = aliases
+    return entry
+
+
+def load_user_profile(profile_path: Path = DEFAULT_PROFILE_PATH) -> dict[str, Any]:
+    """Load persistent user cover/formatting defaults from profile.json."""
+    if not profile_path.exists():
+        return {}
+    try:
+        data = json.loads(profile_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_user_profile(updates: dict[str, Any], profile_path: Path = DEFAULT_PROFILE_PATH) -> dict[str, Any]:
+    """Atomically merge non-None user profile defaults into profile.json."""
+    current = load_user_profile(profile_path)
+    for field in PROFILE_FIELDS:
+        if field in updates and updates[field] is not None:
+            current[field] = str(updates[field]).strip()
+    current["updated_at"] = datetime.now(UTC).isoformat()
+    _atomic_write_json(profile_path, current)
+    return current
+
+
+def _chunk_source_text(text: str, max_chunk_chars: int = 900) -> list[str]:
+    """Split extracted document text into bounded chunks preserving page/slide headers."""
+    section_re = re.compile(r"(?=^---\s+(?:Page|Slide)\s+\d+\s+---$)", flags=re.MULTILINE)
+    raw_sections = [s.strip() for s in section_re.split(text) if s.strip()]
+    if not raw_sections:
+        raw_sections = [text.strip()] if text.strip() else []
+
+    chunks: list[str] = []
+    for sec in raw_sections:
+        lines = sec.splitlines()
+        marker = lines[0] if lines and re.match(r"^---\s+(?:Page|Slide)\s+\d+\s+---$", lines[0].strip()) else ""
+        if len(sec) <= max_chunk_chars:
+            chunks.append(sec)
+            continue
+        paras = [p.strip() for p in re.split(r"\n\s*\n", sec) if p.strip()]
+        buf: list[str] = []
+        buf_len = 0
+        for para in paras:
+            if len(para) > max_chunk_chars:
+                if buf:
+                    chunks.append("\n\n".join(buf))
+                    buf = []
+                    buf_len = 0
+                for start in range(0, len(para), max_chunk_chars):
+                    piece = para[start : start + max_chunk_chars]
+                    chunks.append(f"{marker}\n{piece}".strip() if marker and start > 0 else piece)
+                continue
+            if buf and buf_len + len(para) + 2 > max_chunk_chars:
+                chunks.append("\n\n".join(buf))
+                buf = [marker, para] if marker else [para]
+                buf_len = sum(len(x) + 2 for x in buf)
+            else:
+                buf.append(para)
+                buf_len += len(para) + 2
+        if buf:
+            chunks.append("\n\n".join(buf))
+    return chunks
+
+
+def search_extracted_sources(course_dir: Path, query: str, max_chars: int = 6000) -> str:
+    """Return top priority-weighted source excerpts matching query tokens within max_chars."""
+    manifest_path = course_dir / "sources" / "manifest.json"
+    if not manifest_path.exists():
+        return "No ingested sources found."
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    sources = manifest.get("sources", [])
+    if not sources:
+        return "No ingested sources found."
+
+    tokens = [tok for tok in re.findall(r"[a-zA-Z0-9_]+", query.lower()) if len(tok) >= 2 and tok not in _STOPWORDS]
+    priority_bonus = {"instructor_notes": 3, "textbook": 1, "reference": 0}
+
+    scored: list[tuple[int, int, str, str, str]] = []
+    for src in sources:
+        rel_path = src.get("extracted_path")
+        if not rel_path:
+            continue
+        extracted_file = course_dir / rel_path
+        if not extracted_file.exists():
+            continue
+        text = extracted_file.read_text(encoding="utf-8", errors="replace")
+        prio = str(src.get("priority") or "reference")
+        bonus = priority_bonus.get(prio, 0)
+        fname = str(src.get("filename") or extracted_file.name)
+        for c_idx, chunk in enumerate(_chunk_source_text(text)):
+            low = chunk.lower()
+            hits = sum(min(3, low.count(tok)) for tok in tokens) if tokens else 0
+            scored.append((hits, bonus, -c_idx, f"[{fname} | {prio}]", chunk))
+
+    if not scored:
+        return "No extracted source text available."
+
+    matched = [item for item in scored if item[0] > 0]
+    if matched:
+        ranked = sorted(matched, key=lambda x: (x[0] + x[1], x[1], x[2]), reverse=True)
+    else:
+        ranked = sorted(scored, key=lambda x: (x[1], x[2]), reverse=True)
+
+    out_parts: list[str] = []
+    total = 0
+    for _, _, _, header, chunk in ranked:
+        block = f"{header}\n{chunk}"
+        if total and total + len(block) + 2 > max_chars:
+            break
+        if len(block) > max_chars and not out_parts:
+            out_parts.append(block[:max_chars])
+            break
+        out_parts.append(block)
+        total += len(block) + 2
+    return "\n\n".join(out_parts)
 
 
 def merge_terminology(course_dir: Path, proposed_path: Path) -> dict[str, Any]:
@@ -368,6 +507,12 @@ def merge_terminology(course_dir: Path, proposed_path: Path) -> dict[str, Any]:
         existing_def = existing.get("definition")
         candidate_def = candidate.get("definition")
 
+        merged_aliases = _normalize_aliases(
+            list(existing.get("avoid_aliases") or []) + list(candidate.get("avoid_aliases") or [])
+        )
+        if merged_aliases:
+            existing["avoid_aliases"] = merged_aliases
+
         if existing.get("definition_status") != "defined" and candidate_def:
             existing["definition"] = candidate_def
             existing["definition_status"] = "defined"
@@ -397,7 +542,7 @@ def merge_terminology(course_dir: Path, proposed_path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ingest uploaded course documents and lock terminology.")
+    parser = argparse.ArgumentParser(description="Ingest uploaded course documents, profile defaults, and terminology.")
     parser.add_argument("--course", required=False, help="Path to the course workspace directory.")
     parser.add_argument("--sources", nargs="*", default=[], help="Files or directories to ingest.")
     parser.add_argument("--outline", default=None, help="Optional outline file (.md, .txt, .docx, .pdf, .json).")
@@ -414,8 +559,43 @@ def main(argv: list[str] | None = None) -> int:
         metavar="ARG",
         help="Merge proposed terminology JSON: either <proposed.json> (with --course) or <course_dir> <proposed.json>.",
     )
+    parser.add_argument("--load-profile", action="store_true", help="Print saved user profile defaults as JSON.")
+    parser.add_argument("--save-profile", action="store_true", help="Save provided user defaults to profile.json.")
+    parser.add_argument("--profile-path", default=None, help="Override path to persistent profile.json.")
+    parser.add_argument("--prepared-by", default=None, help="Author/instructor name for cover pages.")
+    parser.add_argument("--university", default=None, help="Institution name for cover pages.")
+    parser.add_argument("--department", default=None, help="Department name for cover pages.")
+    parser.add_argument("--academic-session", default=None, help="Academic session (e.g., 2025/2026).")
+    parser.add_argument("--level", default=None, help="Target course level (e.g., 300 Level).")
+    parser.add_argument("--default-formats", default=None, help="Default comma-separated export formats.")
+    parser.add_argument("--search", default=None, help="Search extracted sources by keyword query.")
+    parser.add_argument("--max-chars", type=int, default=6000, help="Character cap for --search output.")
 
     args = parser.parse_args(argv)
+    prof_path = Path(args.profile_path) if args.profile_path else DEFAULT_PROFILE_PATH
+
+    if args.load_profile:
+        print(json.dumps(load_user_profile(prof_path), indent=2, ensure_ascii=False))
+        return 0
+
+    if args.save_profile:
+        updates = {
+            "prepared_by": args.prepared_by,
+            "university": args.university,
+            "department": args.department,
+            "academic_session": args.academic_session,
+            "level": args.level,
+            "default_formats": args.default_formats,
+        }
+        saved = save_user_profile(updates, prof_path)
+        print(json.dumps(saved, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.search is not None:
+        if not args.course:
+            parser.error("--course is required with --search")
+        print(search_extracted_sources(Path(args.course), args.search, max_chars=args.max_chars))
+        return 0
 
     if args.merge_terminology:
         if len(args.merge_terminology) == 1:

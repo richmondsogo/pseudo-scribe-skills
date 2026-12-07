@@ -178,7 +178,7 @@ def build_latex_book(ctx: CourseContext) -> str:
     department = latex_escape_plain(ctx.profile.get("department", ctx.outline.get("department", "")))
     university = latex_escape_plain(ctx.profile.get("university", ctx.outline.get("university", "")))
     session = latex_escape_plain(ctx.profile.get("academic session", ctx.outline.get("academic_session", "")))
-    prepared_by = latex_escape_plain(ctx.profile.get("prepared by", ""))
+    prepared_by = latex_escape_plain(ctx.profile.get("prepared by", ctx.outline.get("prepared_by", "")))
 
     preamble = [
         r"\documentclass[12pt]{report}",

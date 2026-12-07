@@ -151,7 +151,7 @@ def export_docx(course_dir: Path) -> Path:
     department = ctx.profile.get("department", ctx.outline.get("department", ""))
     university = ctx.profile.get("university", ctx.outline.get("university", ""))
     session = ctx.profile.get("academic session", ctx.outline.get("academic_session", ""))
-    prepared_by = ctx.profile.get("prepared by", "")
+    prepared_by = ctx.profile.get("prepared by", ctx.outline.get("prepared_by", ""))
 
     # Cover Page
     for _ in range(4):

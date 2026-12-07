@@ -51,6 +51,21 @@ FORBIDDEN_RAW_TAGS = (
     "\\documentclass",
     "\\begin{document}",
 )
+FORBIDDEN_PLACEHOLDERS = {
+    "course instructor",
+    "your name",
+    "author name",
+    "instructor name",
+    "university",
+    "university name",
+    "department name",
+    "tbd",
+    "todo",
+    "placeholder",
+    "insert name",
+    "n/a",
+    "example university",
+}
 
 
 def _strip_frontmatter(text: str) -> str:
@@ -266,6 +281,76 @@ def _validate_study_guide_json(sg_path: Path) -> tuple[list[str], list[str], dic
     return critical, warnings, {"flashcards": len(cards)}
 
 
+def _collect_avoid_aliases(term_data: dict[str, Any]) -> list[tuple[str, str, re.Pattern[str] | None]]:
+    """Build compiled matchers for forbidden term aliases declared in terminology.json."""
+    rules: list[tuple[str, str, re.Pattern[str] | None]] = []
+    terms = term_data.get("terms", {})
+    if not isinstance(terms, dict):
+        return rules
+    for key, entry in terms.items():
+        if not isinstance(entry, dict):
+            continue
+        preferred = str(entry.get("preferred_term") or key).strip()
+        aliases = entry.get("avoid_aliases") or []
+        if not isinstance(aliases, list):
+            continue
+        for raw_alias in aliases:
+            alias = str(raw_alias or "").strip()
+            if not alias:
+                continue
+            if re.match(r"^\w(?:.*\w)?$", alias):
+                pattern = re.compile(r"\b" + re.escape(alias) + r"\b", re.IGNORECASE)
+                rules.append((preferred, alias, pattern))
+            else:
+                rules.append((preferred, alias, None))
+    return rules
+
+
+def _line_has_alias(line: str, alias: str, pattern: re.Pattern[str] | None) -> bool:
+    if pattern is not None:
+        return bool(pattern.search(line))
+    return alias in line
+
+
+def _scan_json_strings(obj: Any) -> list[str]:
+    """Extract all string leaf values from JSON structures."""
+    out: list[str] = []
+    if isinstance(obj, str):
+        out.append(obj)
+    elif isinstance(obj, list):
+        for item in obj:
+            out.extend(_scan_json_strings(item))
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            out.extend(_scan_json_strings(val))
+    return out
+
+
+def _check_placeholder_metadata(course_dir: Path, outline: dict[str, Any]) -> list[str]:
+    """Flag fabricated placeholder metadata in outline.json and course_profile.md."""
+    errors: list[str] = []
+    for key in ("prepared_by", "university", "department", "academic_session", "course_title", "course_code"):
+        val = str(outline.get(key) or "").strip()
+        if val and val.lower() in FORBIDDEN_PLACEHOLDERS:
+            errors.append(f"outline.json: Fabricated placeholder '{val}' in '{key}'. Ask the user or leave blank ''.")
+
+    profile_path = course_dir / "course_profile.md"
+    if profile_path.exists():
+        for line in profile_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped.startswith("##"):
+                break
+            if ":" not in stripped or stripped.startswith("#"):
+                continue
+            k, _, v = stripped.partition(":")
+            val = v.strip()
+            if val and val.lower() in FORBIDDEN_PLACEHOLDERS:
+                errors.append(
+                    f"course_profile.md: Fabricated placeholder '{val}' in '{k.strip()}'. Ask the user or leave blank."
+                )
+    return errors
+
+
 def validate_course(
     course_dir: Path,
     mode: str = "all",
@@ -287,6 +372,8 @@ def validate_course(
             critical.append("outline.json: Contains forbidden em dash character.")
         outline = json.loads(outline_raw)
 
+    critical.extend(_check_placeholder_metadata(course_dir, outline))
+
     chapters = outline.get("chapters", [])
     if not chapters:
         critical.append("outline.json: No chapters defined.")
@@ -300,6 +387,7 @@ def validate_course(
             )
 
     term_path = course_dir / "terminology.json"
+    alias_rules: list[tuple[str, str, re.Pattern[str] | None]] = []
     if not term_path.exists():
         critical.append("Missing terminology.json in course directory.")
     else:
@@ -311,7 +399,10 @@ def validate_course(
             critical.append("terminology.json: Must contain a 'terms' object.")
         conflicts = term_data.get("conflicts", [])
         if conflicts:
-            warnings.append(f"terminology.json: {len(conflicts)} unresolved terminology conflict(s) recorded.")
+            critical.append(
+                f"terminology.json: {len(conflicts)} unresolved terminology conflict(s) recorded. Resolve before exporting."
+            )
+        alias_rules = _collect_avoid_aliases(term_data)
         stats["terms_count"] = len(term_data.get("terms", {}))
 
     if mode in ("book", "all"):
@@ -332,6 +423,17 @@ def validate_course(
             warnings.extend(ch_warn)
             stats["chapters"].append(ch_stats)
 
+            if alias_rules:
+                body = _strip_frontmatter(draft_path.read_text(encoding="utf-8"))
+                for in_fence, line_no, line in _split_fenced_segments(body):
+                    if in_fence:
+                        continue
+                    for preferred, alias, pattern in alias_rules:
+                        if _line_has_alias(line, alias, pattern):
+                            critical.append(
+                                f"{draft_path.name}:{line_no}: Forbidden alias '{alias}' used instead of canonical '{preferred}'."
+                            )
+
     slides_path = course_dir / "slides.json"
     if mode in ("slides", "all") and (slides_path.exists() or mode == "slides"):
         if not slides_path.exists():
@@ -341,6 +443,14 @@ def validate_course(
             critical.extend(s_crit)
             warnings.extend(s_warn)
             stats.update(s_stats)
+            if alias_rules and not s_crit:
+                slides_data = json.loads(slides_path.read_text(encoding="utf-8"))
+                for text_val in _scan_json_strings(slides_data):
+                    for preferred, alias, pattern in alias_rules:
+                        if _line_has_alias(text_val, alias, pattern):
+                            critical.append(
+                                f"slides.json: Forbidden alias '{alias}' used instead of canonical '{preferred}'."
+                            )
 
     sg_path = course_dir / "study_guide.json"
     if mode in ("study-guide", "all") and (sg_path.exists() or mode == "study-guide"):
@@ -351,6 +461,14 @@ def validate_course(
             critical.extend(g_crit)
             warnings.extend(g_warn)
             stats.update(g_stats)
+            if alias_rules and not g_crit:
+                sg_data = json.loads(sg_path.read_text(encoding="utf-8"))
+                for text_val in _scan_json_strings(sg_data):
+                    for preferred, alias, pattern in alias_rules:
+                        if _line_has_alias(text_val, alias, pattern):
+                            critical.append(
+                                f"study_guide.json: Forbidden alias '{alias}' used instead of canonical '{preferred}'."
+                            )
 
     if strict and warnings:
         critical.extend([f"[strict] {w}" for w in warnings])

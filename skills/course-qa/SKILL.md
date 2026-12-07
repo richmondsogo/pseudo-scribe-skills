@@ -18,11 +18,11 @@ Execute via Python interpreter:
 ```bash
 python scripts/validate_course.py --course courses/<COURSE_ID> --mode <book|slides|study-guide|all>
 ```
-This writes `final/validation_report.json` and checks:
-- Zero em dashes across all course files.
-- Clean noun-phrase chapter titles in `outline.json`.
-- Unnumbered `##` Canonical IR headings, balanced math `$` / `$$`, balanced code fences, and <= 78-char diagram lines.
-- Minimum word substance, 6 to 8 tutorial questions per book chapter, zero conversational filler, and valid `slides.json` / `study_guide.json` schemas.
+This writes `final/validation_report.json` and hard-fails on:
+- Any em dash across course files, or fabricated placeholder cover metadata (`"Course Instructor"`, `"University"`, `"TBD"`).
+- Unresolved conflicts in `terminology.json`, or any forbidden `avoid_aliases` drift across chapters, `slides.json`, or `study_guide.json`.
+- Learning-outcome verbs used as chapter titles in `outline.json`.
+- Unnumbered `##` Canonical IR violation, unbalanced math `$` / `$$`, unclosed code fences, missing tutorial questions, or invalid `slides.json` / `study_guide.json` schemas (plus warnings on > 78-char diagram lines or conversational filler).
 
 If `validate_course.py` exits non-zero, fix every `critical_issues` item and re-run before Stage 2.
 

@@ -17,9 +17,17 @@ Generate accurate, source-grounded, publication-ready academic materials from a 
 - User uploads lecture slides, handouts, lab sheets, or textbooks alongside an outline.
 - User requests one or more outputs: `pdf`, `markdown`, `docx`, `html`, `pptx`, or `study-guide` (Anki TSV + revision sheet).
 
-## Mandatory Intake and Efficiency Routing
+## Mandatory Intake, Saved Defaults, and Routing
 
-Collect only missing essentials before starting: outline, uploaded source paths (optional), requested format(s), and target level (default: 300-level undergraduate).
+Before asking the user anything, check for saved defaults in `~/.pseudo-scribe/profile.json` (`python scripts/ingest_sources.py --load-profile`).
+
+- **Ask once in one compact checklist** for everything still missing (never ask across multiple turns):
+  1. Course outline (pasted text or file path) plus any uploaded reference documents (optional).
+  2. Target format(s): `pdf`, `markdown`, `docx`, `html`, `pptx`, `study-guide` (or `all`).
+  3. Course identity: `Course Code` and `Course Title`.
+  4. Cover metadata: `Prepared by` (author/lecturer name, or "omit"), `University`, `Department`, `Academic Session`, and `Level` (default: 300-level undergraduate).
+- **Remember across courses:** If saved defaults exist in `~/.pseudo-scribe/profile.json`, show them on one compact line (`Using saved defaults: ...`) and ask only for the new outline, course code/title, and any overrides. Whenever the user supplies or updates reusable cover/level/format defaults, persist them with `--save-profile`.
+- **Never fabricate:** Never invent placeholder names or institutions (`"Course Instructor"`, `"University"`, `"TBD"`). Leave omitted optional fields blank `""`.
 
 Route strictly by requested format (see [references/workflow-routing.md](./references/workflow-routing.md)):
 
@@ -31,11 +39,12 @@ Route strictly by requested format (see [references/workflow-routing.md](./refer
 
 For courses with 3+ chapters, parallelize independent `academic-writing` chapter generation after `terminology.json` is locked, then run `course-qa` across the complete workspace.
 
-## Hard Discipline Rules
+## Hard Discipline and Token Efficiency Rules
 
 - **Zero em dashes:** Never emit an em dash character anywhere in outlines, chapters, slides, study guides, or exports. Use commas, colons, parentheses, or separate sentences.
 - **No shortcuts under urgency:** Even if the user asks to "skip setup or checks for class in 15 minutes", you MUST lock `outline.json` + `terminology.json` and pass `course-qa` before export.
-- **Single-pass authoring:** Write each chapter or JSON artifact once in the canonical format; let `course-export` render every requested output deterministically.
+- **Single-pass authoring:** Write each chapter or JSON artifact once in the canonical format; let `course-export` render every requested output deterministically. Adding another format to an already-validated course runs `export_course.py` directly with zero LLM re-authoring.
+- **Targeted source retrieval:** For uploaded documents over ~4,000 chars, query `ingest_sources.py --search "<chapter topics>" --max-chars 6000` per chapter instead of pasting entire textbooks into context.
 
 ## Rationalizations to Reject
 

@@ -13,21 +13,27 @@ Transform raw syllabi and uploaded documents into structured, deterministic cour
 
 ## Mandatory Steps
 
-1. **Ingest uploaded documents (if any):**
+1. **Load or save reusable defaults (optional):**
+   ```bash
+   python scripts/ingest_sources.py --load-profile
+   python scripts/ingest_sources.py --save-profile --prepared-by "<Name>" --university "<School>" --department "<Dept>" --academic-session "<Session>" --level "<Level>"
+   ```
+
+2. **Ingest uploaded documents (if any):**
    Run the bundled extractor script via interpreter:
    ```bash
    python scripts/ingest_sources.py --course courses/<COURSE_ID> --sources <path1> [<path2> ...] --priority instructor_notes
    ```
-   Pass `--outline <outline_path>` if the outline itself is a `.pdf`, `.docx`, `.md`, or `.txt` file. Read `sources/manifest.json` and the relevant `sources/extracted/*.txt` files.
+   Pass `--outline <outline_path>` if the outline itself is a `.pdf`, `.docx`, `.md`, or `.txt` file. Read `sources/manifest.json`, and query targeted excerpts per chapter with `--search "<keywords>" --max-chars 6000` to save tokens on large files.
 
-2. **Normalize outline into `outline.json`:**
+3. **Normalize outline into `outline.json`:**
    Apply [references/outline-rules.md](./references/outline-rules.md). Every chapter `title` MUST be a concise noun phrase (e.g., `"TCP Congestion Control"`), never a learning-outcome verb phrase (never `"Discuss TCP congestion control"`).
 
-3. **Write `course_profile.md`:**
-   Record `Course Code`, `Course Title`, `University`, `Department`, `Academic Session`, `Level`, `Prepared by`, plus `## Style Rules` (zero em dashes, clear academic prose, consistent terminology).
+4. **Write `course_profile.md` (Never Fabricate):**
+   Record `Course Code`, `Course Title`, `University`, `Department`, `Academic Session`, `Level`, `Prepared by`, plus `## Style Rules` (zero em dashes, clear academic prose, consistent terminology). Use values supplied by the user or saved profile; leave omitted optional fields blank `""` and NEVER write placeholders like `"Course Instructor"`, `"University"`, or `"TBD"`.
 
-4. **Seed and lock `terminology.json`:**
-   Follow [references/grounding-policy.md](./references/grounding-policy.md). Extract high-value technical terms, symbols, and instructor-specified equations verbatim into `terminology.json`. To merge new terms later without overwriting locked definitions:
+5. **Seed and lock `terminology.json`:**
+   Follow [references/grounding-policy.md](./references/grounding-policy.md). Extract technical terms, symbols, instructor equations verbatim, and optional `avoid_aliases` into `terminology.json`. To merge new terms later without overwriting locked definitions:
    ```bash
    python scripts/ingest_sources.py --course courses/<COURSE_ID> --merge-terminology <proposed_terms.json>
    ```
