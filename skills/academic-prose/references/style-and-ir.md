@@ -49,6 +49,9 @@ Brief synthesis connecting this chapter to the next topic.
 
 ## Style Rules
 - Target 300-level undergraduate clarity unless `meta.level` specifies otherwise.
+- Explain every concept as if the reader has never seen it before; prefer explanation over memorization.
+- Use plain, everyday academic English: rigorous without sounding overly formal or stiff.
+- Keep paragraphs short to medium length, and use concrete examples or simple analogies when an idea is hard.
 - Define every technical term before relying on it.
 - Escape literal currency `$` as `\$`.
 - Keep ASCII diagram lines `<= 78` characters so LaTeX `verbatim` and HTML never wrap.

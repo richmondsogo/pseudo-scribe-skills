@@ -23,7 +23,7 @@ Check `python scripts/build_slides.py --load-profile` first. Ask once in one com
 
 Write ONE `"$TEMP/slides.json"` following [references/slides-schema.md](./references/slides-schema.md):
 - Lock key definitions and `avoid_aliases` in `terms` inside `slides.json`.
-- Keep slides scannable: max 6 bullets per slide, max 20 words per bullet, use `two_column`, `table`, `diagram`, and `questions` slides to break monotony, and include speaker `notes` on every slide.
+- Keep slides scannable in plain, direct English: max 6 bullets per slide, max 20 words per bullet, use `two_column`, `table`, `diagram`, and `questions` slides to break monotony, and include clear speaker `notes` on every slide.
 - Verify any worked numbers with Python before writing.
 - **Zero em dashes** anywhere in titles, bullets, tables, or notes.
 

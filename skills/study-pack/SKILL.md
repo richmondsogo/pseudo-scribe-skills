@@ -23,7 +23,7 @@ Ask once in one compact message for anything missing:
 
 Write ONE `"$TEMP/study_pack.json"` following [references/study-pack-schema.md](./references/study-pack-schema.md):
 - Lock instructor definitions, exact symbols, and `avoid_aliases` inside `terms`.
-- Write atomic cards (one testable fact, formula, or comparison per card) with `front`, `back`, and hierarchical `tags` (e.g., `CSC301::Ch01`).
+- Write atomic cards in plain, easy-to-understand English (one testable fact, formula, or comparison per card) with `front`, `back`, and hierarchical `tags` (e.g., `CSC301::Ch01`).
 - Verify numerical answers in Python before writing.
 - **Zero em dashes** anywhere in takeaways, self-test Q&A, or flashcards.
 
