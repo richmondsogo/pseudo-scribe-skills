@@ -82,3 +82,11 @@ def test_skill_scripts_are_self_contained() -> None:
                 if other == skill_name:
                     continue
                 assert f"skills/{other}" not in src, f"{py_file} references another skill: {other}"
+
+
+def test_skills_contain_only_upload_safe_text_files() -> None:
+    allowed = {".md", ".py", ".json", ".txt"}
+    for path in SKILLS_DIR.rglob("*"):
+        assert path.name != "__pycache__", f"Forbidden bytecode directory inside skills/: {path}"
+        if path.is_file():
+            assert path.suffix.lower() in allowed, f"Non-text / unsupported upload file inside skills/: {path}"

@@ -13,15 +13,15 @@ Distill an outline or uploaded notes directly into `./<Slug>_Slides.pptx` in the
 
 ## 1. Compact Intake
 
-Run `python "<skill-dir>/scripts/build_slides.py" --load-profile` first. On bare invocation or missing inputs, ask once in one compact message and wait (never invent a sample syllabus):
+Run `python -B "<skill-dir>/scripts/build_slides.py" --load-profile` first. On bare invocation or missing inputs, ask once in one compact message and wait (never invent a sample syllabus):
 - Outline, topic list, or uploaded files (`.pdf`, `.docx`, `.pptx`, `.md`, `.txt`).
 - `Course Code`, `Course Title`, slide count target (default: 10 to 15 slides), and optional cover metadata (`Prepared by`, `Department`, `University`). Leave omitted fields `""`; never fabricate placeholders.
 
 ## 2. Ground in OS Temp
 
-1. `TEMP=$(python "<skill-dir>/scripts/build_slides.py" --init-temp <Slug>)`
-2. If files uploaded: `python "<skill-dir>/scripts/build_slides.py" --ingest "$TEMP" --sources <paths...> --priority instructor_notes`
-3. Query focused excerpts per topic if files are large: `python "<skill-dir>/scripts/build_slides.py" --search "$TEMP" --query "<topic>" --max-chars 3500`
+1. `TEMP=$(python -B "<skill-dir>/scripts/build_slides.py" --init-temp <Slug>)`
+2. If files uploaded: `python -B "<skill-dir>/scripts/build_slides.py" --ingest "$TEMP" --sources <paths...> --priority instructor_notes`
+3. Query focused excerpts per topic if files are large: `python -B "<skill-dir>/scripts/build_slides.py" --search "$TEMP" --query "<topic>" --max-chars 3500`
 
 ## 3. Author `$TEMP/slides.json` and Build
 
@@ -33,6 +33,6 @@ Write ONE `"$TEMP/slides.json"` following [references/slides-schema.md](./refere
 
 Build directly to `--out .`:
 ```bash
-python "<skill-dir>/scripts/build_slides.py" --build "$TEMP" --out .
+python -B "<skill-dir>/scripts/build_slides.py" --build "$TEMP" --out .
 ```
 If `python-pptx` is missing, instruct the user to run `pip install python-pptx`. On pass, `./<Slug>_Slides.pptx` lands in `./` and `$TEMP` deletes automatically.

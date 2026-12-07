@@ -17,6 +17,7 @@ An agent-native skill suite that turns a course outline (with optional uploaded 
   - [Claude Code](#claude-code)
   - [Antigravity](#antigravity)
   - [Gemini CLI](#gemini-cli)
+  - [Web UIs (Gemini Web, Claude.ai, ChatGPT)](#web-uis-gemini-web-claudeai-chatgpt)
   - [Manual Local Install](#manual-local-install)
   - [Optional Python & LaTeX Dependencies](#optional-python--latex-dependencies)
 - [What's Inside](#whats-inside)
@@ -94,6 +95,10 @@ agy plugin install https://github.com/richmondsogo/pseudo-scribe-skills
 ```bash
 gemini extensions install https://github.com/richmondsogo/pseudo-scribe-skills
 ```
+
+### Web UIs (Gemini Web, Claude.ai, ChatGPT)
+
+Every folder under `skills/` contains pure UTF-8 text files only (`.md` and `.py`, with zero binary `.pyc` or `__pycache__` artifacts), so you can upload any skill folder directly (or download a clean ZIP from GitHub) into Web Gemini, Claude.ai, or ChatGPT without file-type rejections.
 
 ### Manual Local Install
 

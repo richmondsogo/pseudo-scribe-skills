@@ -19,9 +19,9 @@ On bare invocation or missing inputs, ask once in one compact message and wait (
 
 ## 2. Ground in OS Temp
 
-1. `TEMP=$(python "<skill-dir>/scripts/build_study_pack.py" --init-temp <Slug>)`
-2. If files uploaded: `python "<skill-dir>/scripts/build_study_pack.py" --ingest "$TEMP" --sources <paths...> --priority instructor_notes`
-3. Retrieve focused excerpts per topic: `python "<skill-dir>/scripts/build_study_pack.py" --search "$TEMP" --query "<topic>" --max-chars 3500`
+1. `TEMP=$(python -B "<skill-dir>/scripts/build_study_pack.py" --init-temp <Slug>)`
+2. If files uploaded: `python -B "<skill-dir>/scripts/build_study_pack.py" --ingest "$TEMP" --sources <paths...> --priority instructor_notes`
+3. Retrieve focused excerpts per topic: `python -B "<skill-dir>/scripts/build_study_pack.py" --search "$TEMP" --query "<topic>" --max-chars 3500`
 
 ## 3. Author `$TEMP/study_pack.json` and Build
 
@@ -33,6 +33,6 @@ Write ONE `"$TEMP/study_pack.json"` following [references/study-pack-schema.md](
 
 Build directly to `--out .` (add `--html` if printable HTML is also desired):
 ```bash
-python "<skill-dir>/scripts/build_study_pack.py" --build "$TEMP" --out .
+python -B "<skill-dir>/scripts/build_study_pack.py" --build "$TEMP" --out .
 ```
 On pass, `<Slug>_Anki.tsv` and `<Slug>_Study_Guide.md` land in `./` and `$TEMP` deletes automatically.
