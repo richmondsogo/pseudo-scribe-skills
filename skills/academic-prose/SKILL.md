@@ -1,35 +1,38 @@
 ---
 name: academic-prose
-description: Use when drafting or revising university lecture chapters, technical handouts, worked examples, ASCII diagrams, or tutorial questions that require plain everyday English, locked course terminology, Python-verified math, and Canonical Markdown IR. Not for marketing copy or casual blog posts.
+description: Use when drafting or revising university lecture chapters, technical handouts, worked examples, ASCII diagrams, or tutorial questions that require plain everyday English, locked course terminology, verified math, and clean chapter structure. Not for marketing copy or casual blog posts.
 metadata:
-  version: 1.0.0
+  version: 2.0.0
 ---
 
 # Grounded Academic Prose
 
-Author clean, self-contained lecture chapters in Canonical Academic Markdown IR (`chNN.md`).
+Draft clear, accurate, beginner-friendly university lecture chapters and technical handouts.
 
-## Source Priority and Python Verification
+## 1. Grounding and Math Verification
 
-1. **Source priority:** Tier 1 instructor notes override textbooks and general consensus. Keep instructor symbols, constants, and definitions verbatim (`a = 0.125`, `RTT_est`).
-2. **Terminology lock:** Reuse `preferred_term` from `course.json` and avoid every `avoid_aliases`. Record new terms for merging.
-3. **Batched math verification:** Verify worked calculations, traces, checksums, and complexity values for the current batch in ONE `python -c "..."` call before writing. Never eyeball math.
-4. **Context efficiency:** Read only `course.json` and the chapter's `--search` excerpt.
+1. **Source priority**: Instructor notes and uploaded handouts override textbooks and general consensus. Preserve instructor symbols, constants, and definitions verbatim (for example, `a = 0.125`, `RTT_est`).
+2. **Upfront terminology lock**: Before drafting, define a canonical term table (`Preferred Term | Symbol | Forbidden Aliases`) and noun-phrase section titles (never learning-outcome verbs like `"Discuss..."`). Keep terms identical across every chapter.
+3. **Batched math check**: Verify worked calculations, algorithm traces, checksums, and complexity bounds in one batched Python/code-interpreter check (when available) or explicit step-by-step arithmetic before finalizing prose. Never eyeball numbers.
 
-## Depth Tiers
+## 2. Depth Tiers
 
-- `concise` (~500-700w): Definitions, 1 worked example, 1 table/diagram, 6 questions.
-- `standard` (~900-1,300w, default): Intuition, definitions, worked examples, tables, diagrams, 6-8 questions.
-- `comprehensive` (~1,600-2,200w): Proofs/derivations, edge cases, multiple examples, 7-8 questions.
+- **`concise`** (~500-700 words/chapter): Definitions, intuition, 1 worked example, 1 comparison table or ASCII diagram, 6 tutorial questions.
+- **`standard`** (~900-1,300 words/chapter, default): Intuition, definitions, worked examples, comparison tables, ASCII diagrams, 6 to 8 questions.
+- **`comprehensive`** (~1,600-2,200 words/chapter): Deeper derivations/edge cases, multiple worked examples, tables, diagrams, 7 to 8 questions.
 
-## Clear Teaching Voice
+## 3. Plain Everyday English Voice
 
-- **Plain everyday English:** Write for a 300-level undergraduate (unless `meta.level` says otherwise), explaining every concept as if new to the reader.
-- **Rigorous yet natural:** Stay accurate without sounding stiff or overly formal.
-- **Explanation over memorization:** Use short-to-medium paragraphs, define terms before use, and clarify hard ideas with examples and simple analogies.
-- **Zero em dashes**, zero filler (`"In this section..."`, `"We shall now..."`, `"Let's dive into..."`), zero raw `\documentclass` or `[CHAPTER]` tags. See [references/style-and-ir.md](./references/style-and-ir.md).
+- **Accessible to newcomers**: Write for a 300-level undergraduate (unless told otherwise), explaining every concept as if the reader is seeing it for the first time.
+- **Rigorous yet natural**: Keep technical facts exact without stiff, pompous phrasing.
+- **Explanation over memorization**: Use short-to-medium paragraphs, define each term when first introduced, and clarify abstract ideas with concrete examples and simple analogies.
+- **Zero em dashes** (`\u2014`) anywhere: use commas, colons, parentheses, or separate sentences instead.
+- **Zero AI filler**: Never write `"In this section, we will..."`, `"We shall now examine..."`, `"Let's dive into..."`, or `"As discussed above..."`. Start directly with the substance.
 
-## Required Chapter Shape (`chNN.md`)
+## 4. Required Chapter Structure
 
-1. YAML frontmatter (`chapter`, `title`, `course_code`), then immediately `## Introduction` (2 to 3 concise paragraphs).
-2. Unnumbered `##` / `###` sections (never `## 1.1`), Markdown tables, `<= 78`-char ```` ```ascii ```` diagrams, Python-verified worked examples, `## Conclusion`, and `## Tutorial Questions` (6 to 8 numbered questions, no answers).
+1. **Introduction**: 2 to 3 concise paragraphs motivating why the topic matters.
+2. **Unnumbered Topic Sections**: Clear prose headings without numbers (`1.1`, `2.1` omitted from title text). Use comparison tables (plain non-bold headers) and `<= 78`-character monospace ASCII diagrams inside fenced code/verbatim blocks.
+3. **Worked Examples**: Step-by-step verified calculations or traces.
+4. **Conclusion**: Crisp recap linking to the next topic.
+5. **Tutorial Questions**: 6 to 8 numbered review or numerical questions without inline answers.

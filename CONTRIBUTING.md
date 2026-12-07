@@ -4,10 +4,10 @@ Thank you for helping improve `pseudo-scribe-skills`.
 
 ## Repository Rules
 
-1. **Zero em dashes (`\u2014`)**: Never commit raw em-dash characters anywhere in skills, references, scripts, or docs. Use commas, colons, parentheses, or separate sentences.
-2. **Self-contained skills**: Each skill folder under `skills/<name>/` must run standalone when installed individually via `npx skills add ... --skill <name>`. Never import code across sibling skills.
-3. **Token budget**: Every `SKILL.md` must stay at or below **350 words**. Put detailed schemas, reference tables, and examples inside `references/`.
-4. **No `README.md` inside skill folders**: Keep human documentation at the repository root; inside `skills/<name>/`, use `SKILL.md`, `references/`, and `scripts/` only.
+1. **Zero em dashes (`\u2014`)**: Never commit raw em-dash characters anywhere in skills, tools, tests, or docs. Use commas, colons, parentheses, or separate sentences.
+2. **Pure-Markdown single-file skills**: Every folder under `skills/<name>/` must contain **only `SKILL.md`** (zero executable scripts, zero `references/`, zero `README.md`, zero `.pyc` files). Never reference sibling skill internals or external script files inside `SKILL.md`.
+3. **Token budget**: Keep `skills/pseudo-scribe/SKILL.md` at or below **750 words** (including the verbatim LaTeX template) and every other `SKILL.md` at or below **450 words**.
+4. **Optional offline CLI lives in `tools/`**: Deterministic Python batch converters belong in [`tools/`](./tools/), kept strictly decoupled from `skills/`.
 5. **Frontmatter format**: Every `SKILL.md` requires `name` (matching folder name), `description` (starting with `"Use when "`, <= 450 chars, no XML tags), and `metadata.version`.
 
 ## Local Checks
@@ -17,5 +17,5 @@ Run linting, formatting, and the full test suite before opening a pull request:
 pip install -r requirements.txt -r requirements-dev.txt
 ruff check .
 ruff format --check .
-pytest -v
+python -B -m pytest -v
 ```

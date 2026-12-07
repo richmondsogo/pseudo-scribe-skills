@@ -1,4 +1,4 @@
-"""Tests for standalone skills/study-pack/scripts/build_study_pack.py."""
+"""Tests for standalone tools/build_study_pack.py."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / "skills" / "study-pack" / "scripts" / "build_study_pack.py"
+SCRIPT_PATH = REPO_ROOT / "tools" / "build_study_pack.py"
 
 
 def _load_mod():

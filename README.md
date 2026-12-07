@@ -5,35 +5,44 @@
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Compatible-1b365d.svg)](https://agentskills.io)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](./requirements.txt)
 
-An agent-native skill suite that turns a course outline (with optional uploaded handouts, slides, or textbooks) into publication-ready lecture notes, 16:9 slide decks, and Anki study packs directly inside your working directory.
+100% pure-Markdown, zero-executable agent skills that turn a course outline (with optional uploaded handouts, slides, or textbooks) into publication-ready lecture notes, 16:9 slide decks, and Anki study packs directly in your working directory or web chat.
 
 ## Table of Contents
 
+- [Why Pure-Markdown Single-File Skills](#why-pure-markdown-single-file-skills)
 - [How It Works](#how-it-works)
 - [Example Prompts](#example-prompts)
-- [Why Pseudo-Scribe (vs. Cloud Notebooks Like NotebookLM)](#why-pseudo-scribe-vs-cloud-notebooks-like-notebooklm)
 - [Installation](#installation)
   - [Universal Skills CLI (`npx skills`)](#universal-skills-cli-npx-skills)
   - [Claude Code](#claude-code)
   - [Antigravity](#antigravity)
   - [Gemini CLI](#gemini-cli)
-  - [Web UIs (Gemini Web, Claude.ai, ChatGPT)](#web-uis-gemini-web-claudeai-chatgpt)
+  - [Web Apps (Gemini App, Claude App, ChatGPT)](#web-apps-gemini-app-claude-app-chatgpt)
   - [Manual Local Install](#manual-local-install)
-  - [Optional Python & LaTeX Dependencies](#optional-python--latex-dependencies)
 - [What's Inside](#whats-inside)
+- [Optional Offline Local CLI (`tools/`)](#optional-offline-local-cli-tools)
 - [Philosophy](#philosophy)
-- [Troubleshooting](#troubleshooting)
 - [Updating & Development](#updating--development)
 - [Contributing & License](#contributing--license)
 
 ---
 
+## Why Pure-Markdown Single-File Skills
+
+Every skill folder under `skills/` contains **only one UTF-8 `SKILL.md` file** with zero Python scripts, zero auxiliary files, and zero binary bytecode:
+
+* **Works everywhere out of the box**: Accepted natively by **Gemini App**, **Claude App**, and **ChatGPT** (which reject bundled `.py` scripts or strip external folders), as well as local coding agents (**Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Antigravity**).
+* **Zero executable trust friction**: Nothing opaque executes when loading a skill; every rule, template, and verification step is readable Markdown.
+* **Exact original Pseudo-Scribe PDF fidelity**: `pseudo-scribe/SKILL.md` embeds the verbatim original LaTeX preamble (`12pt report`, `geometry`, `lmodern`, `microtype`, `booktabs`, `tabularx`/`longtable`, `parskip`, `hyperref`) and title page so local `pdflatex` agents compile the exact classic layout, while web chats without TeX produce a matching HTML/CSS PDF replica plus the `.tex` file for Overleaf or MiKTeX.
+
+---
+
 ## How It Works
 
-1. **One-Turn Intake**: Your agent checks `~/.pseudo-scribe/profile.json` for saved defaults (cover name, university, department, academic session, level) and asks once for only what is missing, without inventing placeholder names.
-2. **Source Grounding in OS Temp**: Uploaded `.pdf`, `.docx`, `.pptx`, `.md`, or `.txt` materials are extracted into an isolated OS temp directory and queried per topic via `--search` so prompt context stays small. Instructor notation and definitions are locked in `course.json` with optional `avoid_aliases`.
-3. **Single-Agent Batched Authoring**: Chapters are written in plain, beginner-friendly English (`concise`, `standard`, or `comprehensive` depth) inside the same cached session, with worked calculations verified in Python before prose is written.
-4. **Zero-Token Compile Gate & Clean Deliverables**: Every build deterministically blocks em dashes, placeholder metadata, learning-outcome verbs as chapter titles, terminology conflicts, alias drift, and broken math, then drops clean outputs right in `./` and deletes all temp build files automatically.
+1. **One-Turn Intake**: Your agent checks `~/.pseudo-scribe/profile.json` for saved defaults when local storage is available (skipping silently in web chats) and asks once for only what is missing, without inventing placeholder cover names.
+2. **Source Priority & Terminology Lock**: Uploaded instructor notes and slides override textbooks and general knowledge. Before Chapter 1, the agent locks canonical terms, symbols, forbidden aliases, and noun-phrase chapter titles.
+3. **Single-Agent Batched Authoring**: Chapters are written in plain, beginner-friendly English (`concise`, `standard`, or `comprehensive` depth) inside one cached session (no wasteful parallel subagent fan-out), with worked math verified before prose is finalized.
+4. **Pre-Delivery Audit & Clean Outputs**: The agent checks verbatim LaTeX layout, escaped special characters, zero em dashes, consistent terminology, and clean `pdflatex` logs, then drops clean outputs right in `./` and deletes intermediate build files.
 
 ---
 
@@ -47,18 +56,6 @@ An agent-native skill suite that turns a course outline (with optional uploaded 
   > "Build a 12-slide PPTX deck from `CSC301_outline.md` with comparison tables and speaker notes."
 * **Standalone exam study pack:**
   > "Turn `lecture_notes.pdf` into Anki flashcards tagged by chapter plus a condensed Markdown study guide."
-
----
-
-## Why Pseudo-Scribe (vs. Cloud Notebooks Like NotebookLM)
-
-| Dimension | Cloud Notebooks (e.g. NotebookLM) | Pseudo-Scribe Skills |
-| :--- | :--- | :--- |
-| **Outputs on disk** | Chat answers and audio/slides locked in a web UI | Native typeset **LaTeX PDF** (`pdflatex` + Latin Modern + `booktabs`), editable **DOCX**, **16:9 PPTX**, **Anki TSV**, **Markdown**, and **HTML** right in `./` |
-| **Works without uploads** | Needs source documents uploaded first | Works from a **bare syllabus or outline** alone, or fuses uploaded PDF/DOCX/PPTX/Markdown notes |
-| **Instructor notation & exam fidelity** | Paraphrases or swaps symbols freely | **Source Priority + First-Definition Lock + `avoid_aliases`** enforces your lecturer's exact formulas, constants, and terms across every chapter, slide, and flashcard |
-| **Numerical accuracy** | Unchecked LLM arithmetic | **Python-verified worked examples** execute calculations and traces before authoring prose |
-| **Workspace hygiene & token cost** | Web-only | Builds in OS temp and **auto-deletes temp files on success**; single-agent batched authoring preserves prompt caching and `--search` retrieval avoids context bloat |
 
 ---
 
@@ -96,21 +93,13 @@ agy plugin install https://github.com/richmondsogo/pseudo-scribe-skills
 gemini extensions install https://github.com/richmondsogo/pseudo-scribe-skills
 ```
 
-### Web UIs (Gemini Web, Claude.ai, ChatGPT)
+### Web Apps (Gemini App, Claude App, ChatGPT)
 
-Every folder under `skills/` contains pure UTF-8 text files only (`.md` and `.py`, with zero binary `.pyc` or `__pycache__` artifacts), so you can upload any skill folder directly (or download a clean ZIP from GitHub) into Web Gemini, Claude.ai, or ChatGPT without file-type rejections.
+Each folder under `skills/` is a single pure-Markdown `SKILL.md` file with zero scripts, so you can upload or paste any skill directly into Gemini App, Claude App, or ChatGPT with zero file-type or script rejections.
 
 ### Manual Local Install
 
 Clone the repo and copy any skill folder under `skills/` into `~/.agents/skills/` (or `~/.claude/skills/`).
-
-### Optional Python & LaTeX Dependencies
-
-Core verification, Markdown export, HTML export, and Study Guide / Anki TSV export use Python 3.11+ standard library. Install optional libraries for PDF/DOCX/PPTX extraction and rendering:
-```bash
-pip install -r requirements.txt
-```
-For compiled LaTeX PDFs, install [MiKTeX](https://miktex.org/) (Windows) or [TeX Live](https://www.tug.org/texlive/) (macOS/Linux) so `pdflatex` is on `PATH`.
 
 ---
 
@@ -121,28 +110,32 @@ For compiled LaTeX PDFs, install [MiKTeX](https://miktex.org/) (Windows) or [TeX
 | [`pseudo-scribe`](./skills/pseudo-scribe/SKILL.md) | Full lecture notes or multi-format bundles | `<Slug>.pdf` (original Pseudo-Scribe LaTeX book by default), `<Slug>.docx`, `<Slug>.html`, `<Slug>.md`, plus optional `_Slides.pptx`, `_Anki.tsv`, `_Study_Guide.md` |
 | [`lecture-slides`](./skills/lecture-slides/SKILL.md) | User wants **only** a presentation deck | `<Slug>_Slides.pptx` (16:9 widescreen with speaker notes) |
 | [`study-pack`](./skills/study-pack/SKILL.md) | User wants **only** Anki cards & exam revision | `<Slug>_Anki.tsv` + `<Slug>_Study_Guide.md` |
-| [`academic-prose`](./skills/academic-prose/SKILL.md) | Grounded academic writing & math verification | Reusable authoring craft for chapters, examples, and diagrams |
+| [`academic-prose`](./skills/academic-prose/SKILL.md) | Grounded academic writing & math verification | Reusable authoring craft for chapters, worked examples, and diagrams |
+
+---
+
+## Optional Offline Local CLI (`tools/`)
+
+If you want deterministic local Python batch conversion outside the skill system (kept cleanly separated under [`tools/`](./tools/README.md) so `skills/` stays script-free):
+
+```bash
+pip install -r requirements.txt
+python -B tools/scribe.py --help
+python -B tools/build_slides.py --help
+python -B tools/build_study_pack.py --help
+```
+
+For compiled LaTeX PDFs locally, install [MiKTeX](https://miktex.org/) (Windows) or [TeX Live](https://www.tug.org/texlive/) (macOS/Linux) so `pdflatex` is on `PATH`.
 
 ---
 
 ## Philosophy
 
 * **Plain English over stiffness**: Explain every concept as if the reader is seeing it for the first time, using short paragraphs, concrete examples, and zero em dashes or AI filler.
-* **Verified math over guesswork**: Batch numerical checks in Python before writing worked examples, checksums, or algorithm traces.
-* **Zero clutter by default**: Deliverables land directly where you work; temporary build artifacts clean up automatically on pass.
+* **Verified math over guesswork**: Batch numerical checks in Python or step-by-step arithmetic before writing worked examples, checksums, or algorithm traces.
+* **Zero clutter by default**: Deliverables land directly where you work; temporary LaTeX build files clean up automatically on pass.
 * **Prompt caching over subagent bloat**: Batch 2 to 3 chapters per turn in one cached session rather than multiplying system-prompt overhead across parallel subagents.
 * **Original Pseudo-Scribe PDF craft**: Default PDFs preserve the classic Latin Modern + `booktabs` + `tabularx`/`longtable` textbook layout unless you ask otherwise.
-
----
-
-## Troubleshooting
-
-| Symptom | Cause | Fix |
-| :--- | :--- | :--- |
-| `pdflatex` not found | LaTeX not installed or not on `PATH` | Install MiKTeX/TeX Live, or pass `--formats html` (and `--tex-only` for `.tex`) and print to PDF from a browser |
-| `No module named 'docx'` / `'pptx'` | Optional Python packages missing | Run `pip install -r requirements.txt` |
-| Build blocked by verification gate | Em dash, placeholder name, term conflict, or `avoid_aliases` hit | Check the exact `file:line` error printed to stderr; temp dir is preserved automatically for a quick fix |
-| Want to inspect `.tex` or chapter drafts | Auto-cleanup removes OS temp on pass | Pass `--keep-temp` (or `--tex-only` for `<Slug>.tex`) |
 
 ---
 
@@ -151,7 +144,7 @@ For compiled LaTeX PDFs, install [MiKTeX](https://miktex.org/) (Windows) or [TeX
 Update installed skills anytime with `npx skills update` (or re-run your harness's install command). To run the test suite locally:
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
-pytest -v
+python -B -m pytest -v
 ruff check .
 ruff format --check .
 ```

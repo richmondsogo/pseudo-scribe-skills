@@ -1,4 +1,4 @@
-"""Tests for standalone skills/lecture-slides/scripts/build_slides.py."""
+"""Tests for standalone tools/build_slides.py."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from pptx import Presentation
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / "skills" / "lecture-slides" / "scripts" / "build_slides.py"
+SCRIPT_PATH = REPO_ROOT / "tools" / "build_slides.py"
 
 
 def _load_mod():

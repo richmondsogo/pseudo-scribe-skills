@@ -1,4 +1,4 @@
-"""Repository hygiene tests: 4 intent skills, <=350 word SKILL.md, self-containment, zero em dashes."""
+"""Repository hygiene tests: pure-Markdown single-file skills, word budgets, verbatim LaTeX contract, zero em dashes."""
 
 from __future__ import annotations
 
@@ -9,6 +9,21 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
 EXPECTED_SKILLS = ("pseudo-scribe", "lecture-slides", "study-pack", "academic-prose")
 TEXT_EXTENSIONS = {".md", ".py", ".json", ".yml", ".yaml", ".txt"}
+FORBIDDEN_SCRIPT_REFS = ("scripts/", "references/", "scribe.py", "build_slides.py", "build_study_pack.py")
+VERBATIM_LATEX_MARKERS = (
+    r"\documentclass[12pt]{report}",
+    r"\usepackage[top=2.3cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}",
+    r"\usepackage{lmodern}",
+    r"\usepackage{microtype}",
+    r"\usepackage{booktabs}",
+    r"\setlist{itemsep=0.15em,topsep=0.35em,parsep=0pt}",
+    r"\usepackage{tabularx}",
+    r"\usepackage{longtable}",
+    r"\usepackage{parskip}",
+    r"\usepackage[hidelinks]{hyperref}",
+    r"\begin{titlepage}",
+    r"\section*{Tutorial Questions}",
+)
 
 
 def _parse_skill_frontmatter(text: str) -> dict[str, str]:
@@ -22,15 +37,16 @@ def _parse_skill_frontmatter(text: str) -> dict[str, str]:
     return data
 
 
-def test_all_skills_conform_to_agent_skills_spec_and_word_budget() -> None:
+def test_all_skills_are_pure_markdown_single_files_within_word_budget() -> None:
     found = sorted(p.name for p in SKILLS_DIR.iterdir() if p.is_dir())
     assert found == sorted(EXPECTED_SKILLS)
 
     for skill_name in EXPECTED_SKILLS:
         skill_dir = SKILLS_DIR / skill_name
-        skill_md = skill_dir / "SKILL.md"
-        assert skill_md.exists(), f"Missing SKILL.md in {skill_dir}"
+        entries = sorted(p.name for p in skill_dir.iterdir())
+        assert entries == ["SKILL.md"], f"{skill_name} must contain ONLY SKILL.md (found {entries})"
 
+        skill_md = skill_dir / "SKILL.md"
         content = skill_md.read_text(encoding="utf-8")
         fm_match = re.match(r"^---\r?\n(.*?)\r?\n---", content, flags=re.DOTALL)
         assert fm_match is not None, f"{skill_name}: missing YAML frontmatter"
@@ -38,22 +54,23 @@ def test_all_skills_conform_to_agent_skills_spec_and_word_budget() -> None:
 
         fm = _parse_skill_frontmatter(content)
         assert fm.get("name") == skill_name
-        assert fm.get("version"), f"{skill_name}: missing metadata.version in frontmatter"
+        assert fm.get("version") == "2.0.0", f"{skill_name}: expected metadata.version == 2.0.0"
         desc = fm.get("description", "")
         assert desc.startswith("Use when "), f"{skill_name}: description must start with 'Use when '"
         assert len(desc) <= 450, f"{skill_name}: description exceeds 450 chars"
 
-        assert not (skill_dir / "README.md").exists(), f"{skill_name}: README.md inside skill folder is forbidden"
-
-        if (skill_dir / "scripts").exists():
-            assert "<skill-dir>/scripts/" in content, f"{skill_name}: must resolve scripts via <skill-dir>/scripts/"
+        for forbidden in FORBIDDEN_SCRIPT_REFS:
+            assert forbidden not in content, f"{skill_name}/SKILL.md must not reference '{forbidden}'"
 
         words = len(re.findall(r"\S+", content))
-        assert words <= 350, f"{skill_name}/SKILL.md has {words} words (max 350 for token efficiency)"
+        max_words = 750 if skill_name == "pseudo-scribe" else 450
+        assert words <= max_words, f"{skill_name}/SKILL.md has {words} words (max {max_words})"
 
-        for rel_target in re.findall(r"\[[^\]]+\]\((\./[^)]+)\)", content):
-            target_path = (skill_dir / rel_target).resolve()
-            assert target_path.exists(), f"{skill_name}/SKILL.md broken relative link: {rel_target}"
+
+def test_pseudo_scribe_contains_verbatim_original_latex_contract() -> None:
+    content = (SKILLS_DIR / "pseudo-scribe" / "SKILL.md").read_text(encoding="utf-8")
+    for marker in VERBATIM_LATEX_MARKERS:
+        assert marker in content, f"Missing verbatim original Pseudo-Scribe LaTeX marker: {marker}"
 
 
 def test_zero_em_dashes_across_entire_repository() -> None:
@@ -71,22 +88,8 @@ def test_zero_em_dashes_across_entire_repository() -> None:
     assert offenders == [], f"Em dash found in files: {offenders}"
 
 
-def test_skill_scripts_are_self_contained() -> None:
-    for skill_name in EXPECTED_SKILLS:
-        scripts_dir = SKILLS_DIR / skill_name / "scripts"
-        if not scripts_dir.exists():
-            continue
-        for py_file in scripts_dir.glob("*.py"):
-            src = py_file.read_text(encoding="utf-8")
-            for other in EXPECTED_SKILLS:
-                if other == skill_name:
-                    continue
-                assert f"skills/{other}" not in src, f"{py_file} references another skill: {other}"
-
-
-def test_skills_contain_only_upload_safe_text_files() -> None:
-    allowed = {".md", ".py", ".json", ".txt"}
+def test_skills_contain_no_executables_or_bytecode() -> None:
     for path in SKILLS_DIR.rglob("*"):
         assert path.name != "__pycache__", f"Forbidden bytecode directory inside skills/: {path}"
         if path.is_file():
-            assert path.suffix.lower() in allowed, f"Non-text / unsupported upload file inside skills/: {path}"
+            assert path.name == "SKILL.md", f"Only SKILL.md is allowed inside skills/: {path}"

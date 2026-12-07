@@ -1,7 +1,7 @@
 {
   "name": "pseudo-scribe",
   "description": "AI agent skill suite for generating accurate, source-grounded university lecture notes, slide decks, and study guides in 6 formats",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": {
     "name": "Richmond Sogo"
   },

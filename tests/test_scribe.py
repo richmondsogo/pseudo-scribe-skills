@@ -1,4 +1,4 @@
-"""Tests for skills/pseudo-scribe/scripts/ (profile, grounding, gate, temp cleanup, 6-format export)."""
+"""Tests for tools/scribe.py (profile, grounding, gate, temp cleanup, 6-format export)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from docx import Document
 from pptx import Presentation
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "skills" / "pseudo-scribe" / "scripts"
+SCRIPTS_DIR = REPO_ROOT / "tools"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
