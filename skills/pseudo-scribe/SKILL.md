@@ -1,55 +1,41 @@
 ---
 name: pseudo-scribe
-description: Use when a user provides a course outline, syllabus, or uploaded course materials to generate lecture notes, textbooks, slide decks, study guides, or flashcards across multiple output formats
+description: Use when a user provides a course outline, syllabus, or uploaded documents to generate complete university lecture notes or multi-format course bundles
 ---
 
-# Pseudo-Scribe Course Authoring Suite
+# Pseudo-Scribe Course Suite
 
-## Overview
+Generate accurate, source-grounded course materials and drop clean deliverables directly in the user's working directory (`./CSC305_Networks.pdf`, `.docx`, `.html`, `.md`, `_Slides.pptx`, `_Anki.tsv`, `_Study_Guide.md`). Intermediate files live in OS temp and delete automatically on success.
 
-Generate accurate, source-grounded, publication-ready academic materials from a course outline and optional user documents in up to 6 formats (`pdf`, `markdown`, `docx`, `html`, `pptx`, `study-guide`).
+## Intent Routing
 
-**Core principle:** Separate truth and structure (source grounding + Canonical Academic Markdown IR + structured JSON) from deterministic rendering. Never bypass terminology locking or QA checks, even under user urgency.
+- **Slides only (`pptx`)**: Switch to `lecture-slides` (skip prose chapters).
+- **Flashcards / study guide only**: Switch to `study-pack` (skip prose chapters).
+- **Book or bundle (`pdf`, `docx`, `html`, `markdown`, or multi-format)**: Run the lean workflow below. Default PDF uses the original Pseudo-Scribe LaTeX book typography unless the user requests another style.
 
-## When to Use
+## 1. One-Turn Intake and Saved Defaults
 
-- User provides a syllabus or course outline (pasted text, `.md`, `.txt`, `.docx`, `.pdf`, or `.json`).
-- User uploads lecture slides, handouts, lab sheets, or textbooks alongside an outline.
-- User requests one or more outputs: `pdf`, `markdown`, `docx`, `html`, `pptx`, or `study-guide` (Anki TSV + revision sheet).
+Run `python scripts/scribe.py --load-profile` first. Ask once in one compact checklist for anything missing:
+1. Outline (text or file) plus uploaded documents (optional).
+2. Output format(s): `pdf`, `docx`, `html`, `markdown`, `pptx`, `study-guide`, or `all`.
+3. Depth: `concise`, `standard` (default), or `comprehensive`.
+4. Cover metadata: `Course Code`, `Course Title`, `Prepared by` (author name or omit), `University`, `Department`, `Academic Session`, `Level`.
 
-## Mandatory Intake, Saved Defaults, and Routing
+Show saved defaults on one line; ask only for new course fields/overrides. Persist updated defaults with `python scripts/scribe.py --save-profile ...`. Never fabricate placeholder names (`"Course Instructor"`, `"University"`, `"TBD"`); leave omitted fields `""`.
 
-Before asking the user anything, check for saved defaults in `~/.pseudo-scribe/profile.json` (`python scripts/ingest_sources.py --load-profile`).
+## 2. Grounding in OS Temp (`course.json`)
 
-- **Ask once in one compact checklist** for everything still missing (never ask across multiple turns):
-  1. Course outline (pasted text or file path) plus any uploaded reference documents (optional).
-  2. Target format(s): `pdf`, `markdown`, `docx`, `html`, `pptx`, `study-guide` (or `all`).
-  3. Course identity: `Course Code` and `Course Title`.
-  4. Cover metadata: `Prepared by` (author/lecturer name, or "omit"), `University`, `Department`, `Academic Session`, and `Level` (default: 300-level undergraduate).
-- **Remember across courses:** If saved defaults exist in `~/.pseudo-scribe/profile.json`, show them on one compact line (`Using saved defaults: ...`) and ask only for the new outline, course code/title, and any overrides. Whenever the user supplies or updates reusable cover/level/format defaults, persist them with `--save-profile`.
-- **Never fabricate:** Never invent placeholder names or institutions (`"Course Instructor"`, `"University"`, `"TBD"`). Leave omitted optional fields blank `""`.
+1. `TEMP=$(python scripts/scribe.py --init-temp <Slug>)`
+2. If files uploaded: `python scripts/scribe.py --ingest "$TEMP" --sources <paths...> --priority instructor_notes`
+3. Write one `"$TEMP/course.json"` (`meta`, noun-phrase `chapters`, locked `terms` with `avoid_aliases`; see [references/formats-and-ir.md](./references/formats-and-ir.md)).
 
-Route strictly by requested format (see [references/workflow-routing.md](./references/workflow-routing.md)):
+## 3. Token-Lean Parallel Authoring
 
-| Requested Formats | Required Execution Path | Why |
-| :--- | :--- | :--- |
-| Book formats (`pdf`, `markdown`, `docx`, `html`) | `source-grounding` -> `academic-writing` -> `course-qa` -> `course-export` | Full pedagogical chapters authored once in Canonical IR |
-| Compact ONLY (`pptx` and/or `study-guide`) | `source-grounding` -> distill `slides.json` / `study_guide.json` -> `course-qa` -> `course-export` | Zero wasted tokens writing full prose chapters |
-| Hybrid (book + `pptx` / `study-guide`) | `source-grounding` -> `academic-writing` -> distill `slides.json` / `study_guide.json` from verified chapters -> `course-qa` -> `course-export` | Single source of truth across all deliverables |
+Follow `academic-prose` rules. For 3+ chapters, spawn fresh subagents (1-2 chapters each) passing ONLY `course.json` + chapter `--search` excerpt (`--max-chars 3500`). Each subagent writes `chNN.md` into `"$TEMP"` and replies with a 1-line summary (do not echo prose in chat). Merge any new terms via `--merge-terms`.
 
-For courses with 3+ chapters, parallelize independent `academic-writing` chapter generation after `terminology.json` is locked, then run `course-qa` across the complete workspace.
+## 4. Verify and Build Clean Outputs
 
-## Hard Discipline and Token Efficiency Rules
-
-- **Zero em dashes:** Never emit an em dash character anywhere in outlines, chapters, slides, study guides, or exports. Use commas, colons, parentheses, or separate sentences.
-- **No shortcuts under urgency:** Even if the user asks to "skip setup or checks for class in 15 minutes", you MUST lock `outline.json` + `terminology.json` and pass `course-qa` before export.
-- **Single-pass authoring:** Write each chapter or JSON artifact once in the canonical format; let `course-export` render every requested output deterministically. Adding another format to an already-validated course runs `export_course.py` directly with zero LLM re-authoring.
-- **Targeted source retrieval:** For uploaded documents over ~4,000 chars, query `ingest_sources.py --search "<chapter topics>" --max-chars 6000` per chapter instead of pasting entire textbooks into context.
-
-## Rationalizations to Reject
-
-| Excuse | Reality |
-| :--- | :--- |
-| "User is in a hurry, skip terminology and QA." | Unchecked terminology drift and syntax bugs break PDF/TSV exports and cost more time to fix. |
-| "Write full chapters first even though they only asked for slides." | Direct distillation from grounded outline + sources cuts token cost by 70%+ with higher slide density. |
-| "Write raw LaTeX directly so it looks academic." | Raw LaTeX breaks multi-format export to DOCX, HTML, and Markdown. Author Canonical IR once. |
+```bash
+python scripts/scribe.py --build "$TEMP" --out . --formats <csv>
+```
+Built-in checks fail fast on em dashes, placeholders, outcome-verb titles, term conflicts, `avoid_aliases` drift, or broken math. Fix reported lines and re-run; temp auto-deletes on success.

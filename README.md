@@ -1,31 +1,37 @@
 # Pseudo-Scribe Skills
 
-Official AI agent skill suite for generating accurate, source-grounded university lecture notes, slide decks, and study guides from a course outline and optional uploaded materials.
-
-Instead of binding you to a fixed LLM API pipeline, **Pseudo-Scribe Skills** runs directly inside your coding or research agent (Claude Code, Gemini CLI, Codex, Antigravity, Cursor, or any [Agent Skills](https://agentskills.io) compatible harness). You supply a course outline, optionally attach handouts, slides, or textbooks, and choose any combination of 6 publication formats.
+An agent-native skill suite that turns a course outline (with optional uploaded handouts, slides, or textbooks) into publication-ready lecture notes, 16:9 slide decks, and Anki study packs directly inside your working directory.
 
 ---
 
-## Included Skills
+## Why Pseudo-Scribe Skills (vs. Cloud Notebooks Like NotebookLM)
 
-| Skill | Responsibility |
-| :--- | :--- |
-| `pseudo-scribe` | Entry-point orchestrator that handles intake, format routing, and efficiency shortcuts |
-| `source-grounding` | Extracts `.pdf`, `.docx`, `.pptx`, `.md`, `.txt` uploads, normalizes outlines, and locks canonical terminology |
-| `academic-writing` | Authors pedagogical chapters in Canonical Academic Markdown IR with worked examples, tables, ASCII diagrams, and tutorial questions |
-| `course-qa` | Runs deterministic validation (`validate_course.py`) plus semantic source-grounding and progression audits |
-| `course-export` | Deterministically renders validated workspaces into PDF (LaTeX), Markdown, DOCX, HTML, PPTX slides, and Anki study guides |
+| Dimension | Cloud Notebooks (e.g. NotebookLM) | Pseudo-Scribe Skills |
+| :--- | :--- | :--- |
+| **Outputs on disk** | Chat answers and audio/slides locked in a web UI | Native typeset **LaTeX PDF** (`pdflatex` + Latin Modern + `booktabs`), editable **DOCX**, **16:9 PPTX**, **Anki TSV**, **Markdown**, and **HTML** right in `./` |
+| **Works without uploads** | Needs source documents uploaded first | Works from a **bare syllabus or outline** alone, or fuses uploaded PDF/DOCX/PPTX/Markdown notes |
+| **Instructor notation & exam fidelity** | Paraphrases or swaps symbols freely | **Source Priority + First-Definition Lock + `avoid_aliases`** enforces your lecturer's exact formulas, constants, and terms across every chapter, slide, and flashcard |
+| **Numerical accuracy** | Unchecked LLM arithmetic | **Python-verified worked examples** execute calculations and traces before authoring prose |
+| **Workspace hygiene & token cost** | Web-only | Builds in OS temp and **auto-deletes temp files on success**; fresh per-chapter subagents + targeted `--search` retrieval avoid context bloat |
 
 ---
 
-## Supported Output Formats
+## 4 Intent-Based Skills
 
-1. **PDF (`pdf`)**: Publication-grade lecture book compiled via `pdflatex` (Latin Modern, `booktabs`, `tabularx`, `longtable`, `amsmath`, clickable ToC) with automatic HTML print fallback if LaTeX is absent.
-2. **Markdown (`markdown`)**: Unified `book.md` plus modular per-chapter files (`chapters/chNN_*.md`), `INDEX.md` (with Obsidian wikilinks), and `GLOSSARY.md`.
-3. **DOCX (`docx`)**: Styled Microsoft Word document with cover page, contents summary, formatted tables, and shaded diagram/code callouts.
-4. **HTML (`html`)**: Single self-contained web book with responsive sidebar ToC, MathJax support, and `@media print` book styling.
-5. **PPTX (`pptx`)**: 16:9 widescreen presentation deck with section dividers, two-column comparisons, data tables, ASCII diagram cards, and speaker notes.
-6. **Study Guide (`study-guide`)**: Anki-ready 3-column TSV flashcards (`Front\tBack\tTags`), Markdown revision pack, and interactive HTML self-test sheet.
+| Skill | When It Loads | Deliverable(s) Dropped in `./` |
+| :--- | :--- | :--- |
+| `pseudo-scribe` | Full lecture notes or multi-format course bundles | `<Slug>.pdf` (original Pseudo-Scribe LaTeX book by default), `<Slug>.docx`, `<Slug>.html`, `<Slug>.md`, plus optional `_Slides.pptx` & `_Anki.tsv` |
+| `lecture-slides` | User wants **only** a presentation deck | `<Slug>_Slides.pptx` (16:9 widescreen with speaker notes) |
+| `study-pack` | User wants **only** Anki cards & exam revision | `<Slug>_Anki.tsv` + `<Slug>_Study_Guide.md` |
+| `academic-prose` | Grounded academic writing & math verification craft | Used by `pseudo-scribe` subagents or standalone academic drafting |
+
+---
+
+## Key Design Principles
+
+* **Zero Folder Digging**: Outputs write straight to your current directory (`./CSC305_Computer_Networks.pdf`), while all intermediate state (`course.json`, drafts, `.tex`/`.aux`/`.log`) stays in OS temp and auto-deletes once the build passes.
+* **Remembered Profile Defaults**: `~/.pseudo-scribe/profile.json` remembers your cover name (`Prepared by`), university, department, session, and preferred formats so you never retype them. Blank optional fields omit cleanly; placeholders are never fabricated.
+* **Zero-Token Compile Gate**: Every `--build` deterministically rejects em dashes, placeholder metadata, learning-outcome verbs as chapter titles, terminology conflicts, `avoid_aliases` drift, unbalanced math, and invalid slide/flashcard schemas before exporting.
 
 ---
 
@@ -33,14 +39,14 @@ Instead of binding you to a fixed LLM API pipeline, **Pseudo-Scribe Skills** run
 
 ### Via Skills CLI (`npx skills`)
 
-Install the full suite:
 ```bash
 npx skills add richmondsogo/pseudo-scribe-skills
 ```
 
-Install an individual skill:
+Install a single standalone skill:
 ```bash
-npx skills add richmondsogo/pseudo-scribe-skills --skill pseudo-scribe
+npx skills add richmondsogo/pseudo-scribe-skills --skill lecture-slides
+npx skills add richmondsogo/pseudo-scribe-skills --skill study-pack
 ```
 
 ### Claude Code Plugin Marketplace
@@ -50,23 +56,13 @@ npx skills add richmondsogo/pseudo-scribe-skills --skill pseudo-scribe
 /plugin install pseudo-scribe@pseudo-scribe-skills
 ```
 
-### Optional Python Dependencies (for PDF, DOCX, and PPTX extraction/export)
+### Optional Dependencies (for PDF, DOCX, and PPTX)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Core validation, Markdown export, HTML export, and Study Guide / Anki TSV export run on Python 3.11+ standard library with zero external packages. For compiled LaTeX PDF output, install MiKTeX (Windows) or TeX Live (macOS/Linux) so `pdflatex` is on your `PATH`.
-
----
-
-## Efficiency and Accuracy Architecture
-
-* **Remembered User Defaults**: Optional persistent defaults (`~/.pseudo-scribe/profile.json`) store your cover name (`Prepared by`), university, department, session, and preferred formats so you never retype them across courses. Missing fields are asked once and never fabricated.
-* **Zero Redundant Authoring**: When you ask only for `pptx` or `study-guide`, `pseudo-scribe` routes straight from `source-grounding` to compact JSON distillation without wasting tokens writing full prose chapters. Adding new export formats to a validated course runs `export_course.py` directly without re-authoring.
-* **Targeted Source Retrieval**: Large uploaded PDFs, DOCX, and PPTX files are indexed once and queried per chapter (`ingest_sources.py --search`), keeping prompt context lean while preserving Tier 1 instructor notation verbatim.
-* **Strict Terminology Lock**: Canonical terms in `terminology.json` cannot be silently redefined by later chapters. Unresolved conflicts and forbidden `avoid_aliases` drift fail `validate_course.py` automatically.
-* **Deterministic Quality Gate**: `validate_course.py` checks em dashes, placeholder cover metadata, outline noun-phrase titles, balanced math delimiters, ASCII diagram line widths (<= 78 chars), tutorial question counts, and slide conciseness before any export runs.
+For compiled LaTeX PDFs, install MiKTeX (Windows) or TeX Live (macOS/Linux) so `pdflatex` is on `PATH`. Without LaTeX, `html` exports a self-contained web book with `@media print` styling.
 
 ---
 

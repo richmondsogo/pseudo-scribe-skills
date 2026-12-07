@@ -1,4 +1,4 @@
-"""Repository hygiene tests: frontmatter spec, relative links, zero em dashes, self-containment."""
+"""Repository hygiene tests: 4 intent skills, <=350 word SKILL.md, self-containment, zero em dashes."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
-EXPECTED_SKILLS = ("pseudo-scribe", "source-grounding", "academic-writing", "course-qa", "course-export")
+EXPECTED_SKILLS = ("pseudo-scribe", "lecture-slides", "study-pack", "academic-prose")
 TEXT_EXTENSIONS = {".md", ".py", ".json", ".yml", ".yaml", ".txt"}
 
 
@@ -22,7 +22,7 @@ def _parse_skill_frontmatter(text: str) -> dict[str, str]:
     return data
 
 
-def test_all_skills_conform_to_agent_skills_spec() -> None:
+def test_all_skills_conform_to_agent_skills_spec_and_word_budget() -> None:
     found = sorted(p.name for p in SKILLS_DIR.iterdir() if p.is_dir())
     assert found == sorted(EXPECTED_SKILLS)
 
@@ -36,9 +36,11 @@ def test_all_skills_conform_to_agent_skills_spec() -> None:
         assert fm.get("name") == skill_name
         desc = fm.get("description", "")
         assert desc.startswith("Use when "), f"{skill_name}: description must start with 'Use when '"
-        assert len(desc) <= 500, f"{skill_name}: description exceeds 500 chars"
+        assert len(desc) <= 450, f"{skill_name}: description exceeds 450 chars"
 
-        # Verify all relative markdown links inside SKILL.md resolve cleanly
+        words = len(re.findall(r"\S+", content))
+        assert words <= 350, f"{skill_name}/SKILL.md has {words} words (max 350 for token efficiency)"
+
         for rel_target in re.findall(r"\[[^\]]+\]\((\./[^)]+)\)", content):
             target_path = (skill_dir / rel_target).resolve()
             assert target_path.exists(), f"{skill_name}/SKILL.md broken relative link: {rel_target}"
@@ -54,21 +56,19 @@ def test_zero_em_dashes_across_entire_repository() -> None:
             continue
         if path.suffix.lower() not in TEXT_EXTENSIONS:
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if em_dash in text:
+        if em_dash in path.read_text(encoding="utf-8", errors="replace"):
             offenders.append(str(path.relative_to(REPO_ROOT)))
     assert offenders == [], f"Em dash found in files: {offenders}"
 
 
 def test_skill_scripts_are_self_contained() -> None:
-    other_skill_refs = ("source-grounding", "academic-writing", "course-qa", "course-export", "pseudo-scribe")
     for skill_name in EXPECTED_SKILLS:
         scripts_dir = SKILLS_DIR / skill_name / "scripts"
         if not scripts_dir.exists():
             continue
         for py_file in scripts_dir.glob("*.py"):
             src = py_file.read_text(encoding="utf-8")
-            for other in other_skill_refs:
+            for other in EXPECTED_SKILLS:
                 if other == skill_name:
                     continue
-                assert f"skills/{other}" not in src, f"{py_file} imports/references another skill: {other}"
+                assert f"skills/{other}" not in src, f"{py_file} references another skill: {other}"

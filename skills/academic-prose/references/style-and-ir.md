@@ -1,0 +1,55 @@
+# Canonical Academic Markdown IR and Style Reference
+
+## Chapter Template (`ch01.md`)
+
+```markdown
+---
+chapter: 1
+title: "TCP Flow and Congestion Control"
+course_code: "CSC305"
+---
+
+## Introduction
+
+Two to three concise paragraphs explaining what this chapter covers, why it matters, and how it connects to the rest of the course.
+
+## Core Concept
+
+**Definition (Goodput).** Application-layer useful bits per second delivered, excluding protocol headers and retransmissions.
+
+| Mechanism | Protected Resource | State Variable |
+| :--- | :--- | :--- |
+| Flow Control | Receiver buffer | `rwnd` |
+| Congestion Control | Network routers | `cwnd` |
+
+```ascii
+Sender (cwnd) ---> [ Bottleneck Link ] ---> Receiver (rwnd)
+```
+
+> [!NOTE] Instructor Notation
+> Keep `a = 0.125` in `RTT_est = (1 - a)*RTT_est + a*RTT_sample`.
+
+$$
+W_{\text{eff}} = \min(\text{cwnd}, \text{rwnd})
+$$
+
+## Conclusion
+
+Brief synthesis connecting this chapter to the next topic.
+
+## Tutorial Questions
+
+1. Compare Flow Control and Congestion Control.
+2. Compute `RTT_est` after `RTT_sample = 120 ms` starting from `100 ms` (`a = 0.125`).
+3. Explain why Goodput is smaller than raw Throughput.
+4. Contrast TCP Tahoe and TCP Reno after three duplicate ACKs.
+5. Describe Zero Window Probing when `rwnd = 0`.
+6. Trace `cwnd` across five round trips starting from `1 MSS`.
+```
+
+## Style Rules
+- Target 300-level undergraduate clarity unless `meta.level` specifies otherwise.
+- Define every technical term before relying on it.
+- Escape literal currency `$` as `\$`.
+- Keep ASCII diagram lines `<= 78` characters so LaTeX `verbatim` and HTML never wrap.
+- Never write em dashes (`\u2014`) or `--` prose dashes.
